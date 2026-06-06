@@ -23,8 +23,10 @@ set(CMAKE_HIP_STANDARD_REQUIRED ON)
 
 # CUDA by default, can be overridden by using -DVLLM_TARGET_DEVICE=... (used by setup.py)
 set(VLLM_TARGET_DEVICE "cuda" CACHE STRING "Target device backend for vLLM")
+option(VLLM_MARLIN_AWQ_ONLY "Only build AWQ INT4 Marlin kernel variants" OFF)
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Target device: ${VLLM_TARGET_DEVICE}")
+message(STATUS "AWQ-only Marlin build: ${VLLM_MARLIN_AWQ_ONLY}")
 
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/utils.cmake)
 
@@ -389,7 +391,8 @@ if(VLLM_GPU_LANG STREQUAL "CUDA")
       ${CMAKE_CURRENT_SOURCE_DIR}/csrc/quantization/marlin/generate_kernels.py)
     file(MD5 ${MARLIN_GEN_SCRIPT} MARLIN_GEN_SCRIPT_HASH)
     list(JOIN CUDA_ARCHS "," CUDA_ARCHS_STR)
-    set(MARLIN_GEN_SCRIPT_HASH_AND_ARCH "${MARLIN_GEN_SCRIPT_HASH}(ARCH:${CUDA_ARCHS_STR})")
+    set(MARLIN_GEN_SCRIPT_HASH_AND_ARCH
+      "${MARLIN_GEN_SCRIPT_HASH}(ARCH:${CUDA_ARCHS_STR},AWQ_ONLY:${VLLM_MARLIN_AWQ_ONLY})")
 
     message(STATUS "Marlin generation script hash: ${MARLIN_GEN_SCRIPT_HASH_AND_ARCH}")
     message(STATUS "Last run Marlin generate script hash: $CACHE{MARLIN_GEN_SCRIPT_HASH_AND_ARCH}")
@@ -399,6 +402,7 @@ if(VLLM_GPU_LANG STREQUAL "CUDA")
       execute_process(
         COMMAND ${CMAKE_COMMAND} -E env
         PYTHONPATH=$ENV{PYTHONPATH}
+        VLLM_MARLIN_AWQ_ONLY=${VLLM_MARLIN_AWQ_ONLY}
           ${Python_EXECUTABLE} ${MARLIN_GEN_SCRIPT} ${CUDA_ARCHS_STR}
         RESULT_VARIABLE marlin_generation_result
         OUTPUT_VARIABLE marlin_generation_result
@@ -1180,7 +1184,8 @@ if(VLLM_GPU_LANG STREQUAL "CUDA")
       ${CMAKE_CURRENT_SOURCE_DIR}/csrc/moe/marlin_moe_wna16/generate_kernels.py)
     file(MD5 ${MOE_MARLIN_GEN_SCRIPT} MOE_MARLIN_GEN_SCRIPT_HASH)
     list(JOIN CUDA_ARCHS "," CUDA_ARCHS_STR)
-    set(MOE_MARLIN_GEN_SCRIPT_HASH_AND_ARCH "${MOE_MARLIN_GEN_SCRIPT_HASH}(ARCH:${CUDA_ARCHS_STR})")
+    set(MOE_MARLIN_GEN_SCRIPT_HASH_AND_ARCH
+      "${MOE_MARLIN_GEN_SCRIPT_HASH}(ARCH:${CUDA_ARCHS_STR},AWQ_ONLY:${VLLM_MARLIN_AWQ_ONLY})")
 
     message(STATUS "Marlin MOE generation script hash with arch: ${MOE_MARLIN_GEN_SCRIPT_HASH_AND_ARCH}")
     message(STATUS "Last run Marlin MOE generate script hash with arch: $CACHE{MOE_MARLIN_GEN_SCRIPT_HASH_AND_ARCH}")
@@ -1190,6 +1195,7 @@ if(VLLM_GPU_LANG STREQUAL "CUDA")
       execute_process(
         COMMAND ${CMAKE_COMMAND} -E env
         PYTHONPATH=$ENV{PYTHONPATH}
+        VLLM_MARLIN_AWQ_ONLY=${VLLM_MARLIN_AWQ_ONLY}
           ${Python_EXECUTABLE} ${MOE_MARLIN_GEN_SCRIPT} ${CUDA_ARCHS_STR}
         RESULT_VARIABLE moe_marlin_generation_result
         OUTPUT_VARIABLE moe_marlin_generation_output

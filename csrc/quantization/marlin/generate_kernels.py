@@ -161,6 +161,9 @@ QUANT_CONFIGS = [
     },
 ]
 
+if os.environ.get("VLLM_MARLIN_AWQ_ONLY", "").upper() in {"1", "ON", "TRUE"}:
+    QUANT_CONFIGS = QUANT_CONFIGS[:1]
+
 
 def remove_old_kernels():
     for filename in glob.glob(os.path.dirname(__file__) + "/*kernel_*.cu"):
