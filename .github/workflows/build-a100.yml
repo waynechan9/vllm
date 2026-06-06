@@ -1,0 +1,63 @@
+name: Build vLLM A100 Image
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/vllm
+  CUDA_VERSION: "12.8.0"
+
+jobs:
+  build-a100:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          docker system prune -af
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push A100 image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: vllm-openai
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:cuda12.8-a100
+          build-args: |
+            CUDA_VERSION=${{ env.CUDA_VERSION }}
+            torch_cuda_arch_list=8.0+PTX
+            max_jobs=2
+            nvcc_threads=2
+            VLLM_BUILD_COMMIT=${{ github.sha }}
+            VLLM_BUILD_PIPELINE=github-actions
+            VLLM_BUILD_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            VLLM_IMAGE_TAG=cuda12.8-a100
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

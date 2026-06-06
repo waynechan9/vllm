@@ -1,7 +1,6 @@
 name: Label issues based on keywords
 on:
-  issues:
-    types: [opened, edited, reopened]
+  workflow_dispatch:
 permissions:
   issues: write          # needed so the workflow can add labels
   contents: read
